@@ -2,6 +2,7 @@ import {
   groupAlbumRows,
   hasAlbumGroupMatches,
   isAlbumGroupsView,
+  numberLines,
 } from "@/lib/album-groups";
 import type { AlbumGroup } from "@/lib/types/plugins";
 
@@ -122,5 +123,16 @@ describe("isAlbumGroupsView", () => {
     expect(isAlbumGroupsView("tracks")).toBe(true);
     expect(isAlbumGroupsView("grid")).toBe(false);
     expect(isAlbumGroupsView(null)).toBe(false);
+  });
+});
+
+describe("numberLines", () => {
+  it("breaks a range after its dash", () => {
+    expect(numberLines("XXIII–XXIV")).toEqual(["XXIII–", "XXIV"]);
+    expect(numberLines("3-4")).toEqual(["3-", "4"]);
+  });
+
+  it("keeps a single number on one line", () => {
+    expect(numberLines("XIX")).toEqual(["XIX"]);
   });
 });

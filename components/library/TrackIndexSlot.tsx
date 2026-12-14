@@ -11,11 +11,14 @@ import { useColors } from "@/hooks/use-colors";
 export function TrackIndexSlot({
   number,
   highestNumber,
-  widestNumber,
+  textNumbers,
   isCurrent,
   isPlaying,
 }: {
-  /** Text, such as "II", from a plugin's album groups. */
+  /**
+   * Text, such as "II", from a plugin's album groups. A range such as
+   * "XIII–XV" wraps after its dash.
+   */
   number: number | string;
   /**
    * The list's highest number. Every row's slot is as wide as it, so the
@@ -23,10 +26,10 @@ export function TrackIndexSlot({
    */
   highestNumber: number;
   /**
-   * The list's longest number as text, for a list whose numbers aren't all
-   * digits. It sets the slot's width in place of `highestNumber`.
+   * Each line of the list's numbers, for a list whose numbers aren't all
+   * digits. The widest sets the slot's width in place of `highestNumber`.
    */
-  widestNumber?: string;
+  textNumbers?: string[];
   isCurrent: boolean;
   isPlaying: boolean;
 }) {
@@ -40,22 +43,36 @@ export function TrackIndexSlot({
     <View style={styles.slot}>
       {/* Unseen, it gives the slot its width. Tabular digits are all one
           width, so zeros as many as the highest number's digits are as wide
-          as any number in the list, at any text size. */}
-      <Text
-        variant="caption"
-        style={[styles.number, styles.sizer]}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {widestNumber ?? "0".repeat(digits)}
-      </Text>
+          as any number in the list, at any text size. Text numbers differ in
+          width, so every line is measured, in a box of no height. */}
+      {textNumbers ? (
+        <View style={styles.textSizer}>
+          <Text
+            variant="caption"
+            style={[styles.number, styles.sizer]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {textNumbers.join("\n")}
+          </Text>
+        </View>
+      ) : (
+        <Text
+          variant="caption"
+          style={[styles.number, styles.sizer]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {"0".repeat(digits)}
+        </Text>
+      )}
       <View style={styles.content}>
         {isCurrent ? (
           <PlayingBars animating={isPlaying} color={colors.brand} />
         ) : (
           <Text
             variant="caption"
-            numberOfLines={1}
+            numberOfLines={typeof number === "string" ? 2 : 1}
             style={[styles.number, { color: colors.subtle }]}
           >
             {number}
@@ -76,6 +93,10 @@ const styles = StyleSheet.create({
   sizer: {
     opacity: 0,
   },
+  textSizer: {
+    height: 0,
+    overflow: "hidden",
+  },
   content: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
@@ -84,5 +105,6 @@ const styles = StyleSheet.create({
   number: {
     ...Fonts.medium,
     fontVariant: ["tabular-nums"],
+    textAlign: "center",
   },
 });

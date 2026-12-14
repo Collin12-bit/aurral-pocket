@@ -91,3 +91,11 @@ function rowOverride(track: Placed | undefined): AlbumRowOverride {
     ...(track?.artist !== undefined && { artist: track.artist }),
   };
 }
+
+/**
+ * The lines a group's number wraps to in a row's narrow number slot: a range
+ * such as "XIII–XV" breaks after its dash.
+ */
+export function numberLines(number: string): string[] {
+  return number.replace(/([-–—])/g, "$1\n").split("\n");
+}

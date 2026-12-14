@@ -20,7 +20,7 @@ type TrackRowProps = {
    * Shown in place of the track's own title and number, such as a plugin's
    * album groups give. The player keeps the track's own.
    */
-  display?: { title?: string; number?: string; widestNumber?: string };
+  display?: { title?: string; number?: string; textNumbers?: string[] };
   /** Under the title. */
   artist?: string;
   onPress?: () => void;
@@ -79,7 +79,7 @@ export const TrackRow = React.memo(function TrackRow({
           <TrackIndexSlot
             number={display?.number ?? track.trackNumber}
             highestNumber={highestNumber}
-            widestNumber={display?.widestNumber}
+            textNumbers={display?.textNumbers}
             isCurrent={isCurrent}
             isPlaying={isPlaying}
           />

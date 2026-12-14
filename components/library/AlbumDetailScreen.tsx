@@ -71,6 +71,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { discHeadings, discOf, discTitles } from "@/lib/album-discs";
 import {
   groupAlbumRows,
+  numberLines,
   type AlbumRowOverride,
   type GroupedAlbumRow,
 } from "@/lib/album-groups";
@@ -524,16 +525,17 @@ export function AlbumDetailScreen() {
           })),
     [albumRows, albumHeadings, albumGroups.groups],
   );
-  // A group can number its tracks with text, such as "II", which the slot
-  // is then as wide as. Digits alone keep sizing by the highest number.
-  const widestNumber = useMemo(() => {
+  // A group can number its tracks with text, such as "II" or "XIII–XV". A
+  // range wraps after its dash, and the slot is as wide as the widest line.
+  // Digits alone keep sizing by the highest number.
+  const textNumbers = useMemo(() => {
     const numbers = shownRows.flatMap(({ override }) =>
       override.number === undefined ? [] : [override.number],
     );
     if (numbers.every((number) => /^\d*$/.test(number))) return undefined;
-    return [...numbers, String(highestTrackNumber)].reduce((widest, number) =>
-      number.length > widest.length ? number : widest,
-    );
+    return [
+      ...new Set([...numbers, String(highestTrackNumber)].flatMap(numberLines)),
+    ];
   }, [shownRows, highestTrackNumber]);
 
   // Play follows the list as shown, so nothing plays until the edition's list
@@ -603,7 +605,7 @@ export function AlbumDetailScreen() {
         display={{
           title: override.title,
           number: override.number,
-          widestNumber,
+          textNumbers,
         }}
         // A track with no credit of its own is the album artist's.
         artist={override.artist ?? (track.artistName || artistName)}
@@ -933,7 +935,7 @@ export function AlbumDetailScreen() {
                       clipTrackByRecording.get(row.missing.id) ?? row.missing
                     }
                     highestNumber={highestTrackNumber}
-                    widestNumber={widestNumber}
+                    textNumbers={textNumbers}
                     album={requestAlbum}
                     artwork={artworkUrl}
                     onOpenActions={openClipActions}
