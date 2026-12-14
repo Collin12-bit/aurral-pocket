@@ -7,6 +7,7 @@ import { useColors } from "@/hooks/use-colors";
 
 const TAB_HEIGHT = 32;
 const MIN_TAP_SIZE = 44;
+const TAP_SLOP = (MIN_TAP_SIZE - TAB_HEIGHT) / 2;
 
 /**
  * The album page's choice between a plugin's groups, such as "By work", and
@@ -38,7 +39,8 @@ export function AlbumViewTabs({
             key={tab.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
-            hitSlop={(MIN_TAP_SIZE - TAB_HEIGHT) / 2}
+            // Taller to the touch, not wider: the pills are 8pt apart.
+            hitSlop={{ top: TAP_SLOP, bottom: TAP_SLOP }}
             onPress={() => {
               if (isSelected) return;
               void Haptics.selectionAsync();
