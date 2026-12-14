@@ -24,74 +24,9 @@ export function PillRow<Id extends string>({
   selected,
   onSelect,
   size = "regular",
-  scrolls = true,
 }: PillRowProps<Id>) {
   const scheme = useColorScheme();
   const colors = Colors[scheme];
-
-  const pills = (
-    <HStack spacing={8} modifiers={[padding({ horizontal: 16, vertical: 4 })]}>
-      {items.map((item) => {
-        const isSelected = isPillSelected(selected, item.id);
-        const variant = HAS_LIQUID_GLASS
-          ? isSelected
-            ? "glassProminent"
-            : "glass"
-          : isSelected
-            ? "borderedProminent"
-            : "bordered";
-        const modifiers = [
-          buttonStyle(variant),
-          buttonBorderShape("capsule"),
-          controlSize(size),
-          ...(isSelected
-            ? [
-                tint(colors.brand),
-                foregroundStyle(colors.buttonPrimaryText),
-                accessibilityAddTraits(["isSelected"]),
-              ]
-            : [foregroundStyle(colors.text)]),
-        ];
-        const handlePress = () => {
-          if (isSelected && typeof selected === "string") return;
-          void Haptics.selectionAsync();
-          onSelect(item.id);
-        };
-        return item.count === undefined ? (
-          <Button
-            key={item.id}
-            label={item.label}
-            systemImage={item.icon && sfSymbol(item.icon)}
-            onPress={handlePress}
-            modifiers={modifiers}
-          />
-        ) : (
-          // Keyed by the count too: the label's nested Text doesn't redraw
-          // when only the count changes, so the pill remounts instead.
-          <Button
-            key={`${item.id}:${item.count}`}
-            onPress={handlePress}
-            modifiers={modifiers}
-          >
-            <Text>
-              {`${item.label} `}
-              <Text
-                modifiers={[
-                  foregroundStyle({
-                    type: "hierarchical",
-                    style: "secondary",
-                  }),
-                  monospacedDigit(),
-                ]}
-              >
-                {String(item.count)}
-              </Text>
-            </Text>
-          </Button>
-        );
-      })}
-    </HStack>
-  );
 
   return (
     // Inside a scroll view the row passes under the header, and a host that
@@ -102,18 +37,77 @@ export function PillRow<Id extends string>({
       colorScheme={scheme}
       style={styles.host}
     >
-      {scrolls ? (
-        <ScrollView
-          axes="horizontal"
-          showsIndicators={false}
-          // Keeps the glass's edge light from being cut off at the row's ends.
-          modifiers={[scrollClipDisabled()]}
+      <ScrollView
+        axes="horizontal"
+        showsIndicators={false}
+        // Keeps the glass's edge light from being cut off at the row's ends.
+        modifiers={[scrollClipDisabled()]}
+      >
+        <HStack
+          spacing={8}
+          modifiers={[padding({ horizontal: 16, vertical: 4 })]}
         >
-          {pills}
-        </ScrollView>
-      ) : (
-        pills
-      )}
+          {items.map((item) => {
+            const isSelected = isPillSelected(selected, item.id);
+            const variant = HAS_LIQUID_GLASS
+              ? isSelected
+                ? "glassProminent"
+                : "glass"
+              : isSelected
+                ? "borderedProminent"
+                : "bordered";
+            const modifiers = [
+              buttonStyle(variant),
+              buttonBorderShape("capsule"),
+              controlSize(size),
+              ...(isSelected
+                ? [
+                    tint(colors.brand),
+                    foregroundStyle(colors.buttonPrimaryText),
+                    accessibilityAddTraits(["isSelected"]),
+                  ]
+                : [foregroundStyle(colors.text)]),
+            ];
+            const handlePress = () => {
+              if (isSelected && typeof selected === "string") return;
+              void Haptics.selectionAsync();
+              onSelect(item.id);
+            };
+            return item.count === undefined ? (
+              <Button
+                key={item.id}
+                label={item.label}
+                systemImage={item.icon && sfSymbol(item.icon)}
+                onPress={handlePress}
+                modifiers={modifiers}
+              />
+            ) : (
+              // Keyed by the count too: the label's nested Text doesn't redraw
+              // when only the count changes, so the pill remounts instead.
+              <Button
+                key={`${item.id}:${item.count}`}
+                onPress={handlePress}
+                modifiers={modifiers}
+              >
+                <Text>
+                  {`${item.label} `}
+                  <Text
+                    modifiers={[
+                      foregroundStyle({
+                        type: "hierarchical",
+                        style: "secondary",
+                      }),
+                      monospacedDigit(),
+                    ]}
+                  >
+                    {String(item.count)}
+                  </Text>
+                </Text>
+              </Button>
+            );
+          })}
+        </HStack>
+      </ScrollView>
     </Host>
   );
 }

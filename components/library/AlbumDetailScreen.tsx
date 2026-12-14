@@ -22,12 +22,12 @@ import {
   PlayerColors,
 } from "@/components/player/player-colors";
 import { CircleButton } from "@/components/ui/CircleButton";
-import { PillRow } from "@/components/ui/PillRow";
 import { PLAY_ROW_HEIGHT, PlayRow } from "@/components/ui/PlayRow";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Text } from "@/components/ui/Text";
 import { AlbumSectionHeading } from "./AlbumGroupHeading";
 import { AlbumStatusBadge } from "./AlbumStatusBadge";
+import { AlbumViewTabs } from "./AlbumViewTabs";
 import { CoverArtImage } from "./CoverArtImage";
 import { DiscHeading } from "./DiscHeading";
 import type { LibraryRequest } from "./AddToLibraryButton";
@@ -866,17 +866,10 @@ export function AlbumDetailScreen() {
 
           {albumGroups.tabs && listsTracks && !preview ? (
             <View style={styles.groupTabs}>
-              <PillRow
-                items={[
-                  { id: "groups", label: albumGroups.tabs.tab },
-                  { id: "tracks", label: "By track" },
-                ]}
+              <AlbumViewTabs
+                groupsLabel={albumGroups.tabs.tab}
                 selected={albumGroups.tabs.view}
                 onSelect={albumGroups.tabs.choose}
-                size="small"
-                // Two pills always fit, and a scrolling row here can report
-                // no height on iOS, putting the first heading under it.
-                scrolls={false}
               />
             </View>
           ) : null}

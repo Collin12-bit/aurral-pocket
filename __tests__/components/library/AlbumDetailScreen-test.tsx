@@ -25,30 +25,6 @@ jest.mock("@/lib/api/plugins", () => ({
   runPluginAction: jest.fn(),
 }));
 
-jest.mock("@/components/ui/PillRow", () => {
-  const React = require("react");
-  const { Pressable, Text, View } = require("react-native");
-  return {
-    PillRow: ({ items, selected, onSelect, scrolls = true }: any) =>
-      React.createElement(
-        View,
-        { testID: scrolls ? "scrolling-pills" : "fixed-pills" },
-        items.map((item: any) =>
-          React.createElement(
-            Pressable,
-            {
-              key: item.id,
-              accessibilityRole: "tab",
-              accessibilityState: { selected: item.id === selected },
-              onPress: () => onSelect(item.id),
-            },
-            React.createElement(Text, null, item.label),
-          ),
-        ),
-      ),
-  };
-});
-
 const mockHasPermission = jest.fn((_permission: string) => true);
 jest.mock("@/hooks/auth/use-has-permission", () => ({
   useHasPermission: () => mockHasPermission,
@@ -94,6 +70,7 @@ jest.mock("@/hooks/use-color-scheme", () => ({
 jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
+  selectionAsync: jest.fn(),
   ImpactFeedbackStyle: { Medium: "medium" },
   NotificationFeedbackType: { Warning: "warning" },
 }));
@@ -1339,12 +1316,16 @@ describe("AlbumDetailScreen", () => {
       expect(screen.queryByText(allegro.trackName)).toBeNull();
     });
 
-    it("holds its two tabs in a row that doesn't scroll", async () => {
+    it("marks the shown view's tab as selected", async () => {
       await openAlbumPage(album);
       await screen.findByText("By work");
 
-      // A scrolling row can report no height on iOS here.
-      expect(screen.getByTestId("fixed-pills")).toBeTruthy();
+      expect(
+        screen.getByRole("tab", { name: "By work", selected: true }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("tab", { name: "By track", selected: false }),
+      ).toBeTruthy();
     });
 
     it("plays the album in its order, under the tracks' own names", async () => {
