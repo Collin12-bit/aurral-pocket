@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PlayingBars } from "@/components/library/PlayingBars";
 import { Text } from "@/components/ui/Text";
 import { Fonts } from "@/constants/theme";
 import { useColors } from "@/hooks/use-colors";
+import { numberLines } from "@/lib/album-groups";
 
 /**
  * The slot before a track's title: its number, or the equaliser while the
@@ -35,14 +37,31 @@ export function TrackIndexSlot({
   isPlaying: boolean;
 }) {
   const colors = useColors();
+  const numberStyle = [styles.number, { color: colors.subtle }];
   const label = isCurrent ? (
     <PlayingBars animating={isPlaying} color={colors.brand} />
+  ) : typeof number === "string" ? (
+    // One line each, with a range's dash hung to the right, so the numerals
+    // themselves stay centered over each other.
+    <View accessible accessibilityLabel={number} style={styles.lines}>
+      {numberLines(number).map((line, index) => {
+        const { numeral, dash } = splitDash(line);
+        return (
+          <View key={index}>
+            <Text variant="caption" numberOfLines={1} style={numberStyle}>
+              {numeral}
+            </Text>
+            {dash ? (
+              <Text variant="caption" style={[numberStyle, styles.dash]}>
+                {dash}
+              </Text>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
   ) : (
-    <Text
-      variant="caption"
-      numberOfLines={typeof number === "string" ? 2 : 1}
-      style={[styles.number, { color: colors.subtle }]}
-    >
+    <Text variant="caption" numberOfLines={1} style={numberStyle}>
       {number}
     </Text>
   );
@@ -74,10 +93,19 @@ export function TrackIndexSlot({
   );
 }
 
+/** A range's line, such as "XIII–", as its numeral and the dash after it. */
+function splitDash(line: string): { numeral: string; dash: string } {
+  const match = /^(.*?)([-–—])$/.exec(line);
+  return match
+    ? { numeral: match[1], dash: match[2] }
+    : { numeral: line, dash: "" };
+}
+
 /**
  * Measures, unseen, the widest of a list's number lines, such as a plugin's
  * "XXIII–" and "XXIV", in the slot's own type, so it holds at any text size.
- * Roman numerals differ in width, so they're measured rather than counted.
+ * Roman numerals differ in width, so they're measured rather than counted. A
+ * hung dash needs its width on both sides of a centered numeral.
  */
 export function NumberWidthProbe({
   lines,
@@ -86,6 +114,15 @@ export function NumberWidthProbe({
   lines: readonly string[];
   onWidth: (width: number) => void;
 }) {
+  const [numeralsWidth, setNumeralsWidth] = useState<number>();
+  const [dashWidth, setDashWidth] = useState<number>();
+  const split = lines.map(splitDash);
+  const dash = split.find((line) => line.dash)?.dash;
+  useEffect(() => {
+    if (numeralsWidth === undefined) return;
+    if (dash && dashWidth === undefined) return;
+    onWidth(Math.ceil(numeralsWidth + (dash ? 2 * (dashWidth ?? 0) : 0)));
+  }, [numeralsWidth, dashWidth, dash, onWidth]);
   return (
     <View
       style={styles.probe}
@@ -96,10 +133,19 @@ export function NumberWidthProbe({
       <Text
         variant="caption"
         style={styles.number}
-        onLayout={(event) => onWidth(Math.ceil(event.nativeEvent.layout.width))}
+        onLayout={(event) => setNumeralsWidth(event.nativeEvent.layout.width)}
       >
-        {lines.join("\n")}
+        {split.map((line) => line.numeral).join("\n")}
       </Text>
+      {dash ? (
+        <Text
+          variant="caption"
+          style={styles.number}
+          onLayout={(event) => setDashWidth(event.nativeEvent.layout.width)}
+        >
+          {dash}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -124,9 +170,20 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
     textAlign: "center",
   },
+  lines: {
+    alignItems: "center",
+  },
+  // Past the numeral's right edge, so only the numeral is centered.
+  dash: {
+    position: "absolute",
+    left: "100%",
+    top: 0,
+  },
   // Out of the layout, so it moves nothing, and sized by its own text alone.
   probe: {
     position: "absolute",
+    // Each text at its own width, not stretched to the widest.
+    alignItems: "flex-start",
     opacity: 0,
   },
 });
