@@ -17,6 +17,7 @@ export function PillRow<Id extends string>({
   selected,
   onSelect,
   size = "regular",
+  scrolls = true,
 }: PillRowProps<Id>) {
   const scheme = useColorScheme();
   const colors = Colors[scheme];
@@ -29,7 +30,10 @@ export function PillRow<Id extends string>({
     >
       <Row
         horizontalArrangement={{ spacedBy: 8 }}
-        modifiers={[horizontalScroll(), padding(16, 4, 16, 4)]}
+        modifiers={[
+          ...(scrolls ? [horizontalScroll()] : []),
+          padding(16, 4, 16, 4),
+        ]}
       >
         {items.map((item) => {
           const isSelected = isPillSelected(selected, item.id);

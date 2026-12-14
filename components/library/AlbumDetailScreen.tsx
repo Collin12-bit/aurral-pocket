@@ -874,6 +874,9 @@ export function AlbumDetailScreen() {
                 selected={albumGroups.tabs.view}
                 onSelect={albumGroups.tabs.choose}
                 size="small"
+                // Two pills always fit, and a scrolling row here can report
+                // no height on iOS, putting the first heading under it.
+                scrolls={false}
               />
             </View>
           ) : null}

@@ -29,10 +29,10 @@ jest.mock("@/components/ui/PillRow", () => {
   const React = require("react");
   const { Pressable, Text, View } = require("react-native");
   return {
-    PillRow: ({ items, selected, onSelect }: any) =>
+    PillRow: ({ items, selected, onSelect, scrolls = true }: any) =>
       React.createElement(
         View,
-        null,
+        { testID: scrolls ? "scrolling-pills" : "fixed-pills" },
         items.map((item: any) =>
           React.createElement(
             Pressable,
@@ -1337,6 +1337,14 @@ describe("AlbumDetailScreen", () => {
       expect(screen.getByText("Other tracks")).toBeTruthy();
       expect(screen.getByText("Academic Festival Overture")).toBeTruthy();
       expect(screen.queryByText(allegro.trackName)).toBeNull();
+    });
+
+    it("holds its two tabs in a row that doesn't scroll", async () => {
+      await openAlbumPage(album);
+      await screen.findByText("By work");
+
+      // A scrolling row can report no height on iOS here.
+      expect(screen.getByTestId("fixed-pills")).toBeTruthy();
     });
 
     it("plays the album in its order, under the tracks' own names", async () => {
