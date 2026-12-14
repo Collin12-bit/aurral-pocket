@@ -11,20 +11,31 @@ import { useColors } from "@/hooks/use-colors";
 export function TrackIndexSlot({
   number,
   highestNumber,
+  widestNumber,
   isCurrent,
   isPlaying,
 }: {
-  number: number;
+  /** Text, such as "II", from a plugin's album groups. */
+  number: number | string;
   /**
    * The list's highest number. Every row's slot is as wide as it, so the
    * covers and titles line up down the list.
    */
   highestNumber: number;
+  /**
+   * The list's longest number as text, for a list whose numbers aren't all
+   * digits. It sets the slot's width in place of `highestNumber`.
+   */
+  widestNumber?: string;
   isCurrent: boolean;
   isPlaying: boolean;
 }) {
   const colors = useColors();
-  const digits = String(Math.max(number, highestNumber)).length;
+  const digits = String(
+    typeof number === "number"
+      ? Math.max(number, highestNumber)
+      : highestNumber,
+  ).length;
   return (
     <View style={styles.slot}>
       {/* Unseen, it gives the slot its width. Tabular digits are all one
@@ -36,7 +47,7 @@ export function TrackIndexSlot({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {"0".repeat(digits)}
+        {widestNumber ?? "0".repeat(digits)}
       </Text>
       <View style={styles.content}>
         {isCurrent ? (
