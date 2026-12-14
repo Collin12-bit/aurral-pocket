@@ -41,18 +41,29 @@ export function TrackIndexSlot({
   const label = isCurrent ? (
     <PlayingBars animating={isPlaying} color={colors.brand} />
   ) : typeof number === "string" ? (
-    // One line each, with a range's dash hung to the right, so the numerals
-    // themselves stay centered over each other.
+    // One line each. A range's dash follows its numeral, balanced by an
+    // unseen one before it, so the numerals stay centered over each other
+    // and the dash stays inside the slot, clear of the title.
     <View accessible accessibilityLabel={number} style={styles.lines}>
       {numberLines(number).map((line, index) => {
         const { numeral, dash } = splitDash(line);
         return (
-          <View key={index}>
+          <View key={index} style={styles.line}>
+            {dash ? (
+              <Text
+                variant="caption"
+                style={[numberStyle, styles.hidden]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                {dash}
+              </Text>
+            ) : null}
             <Text variant="caption" numberOfLines={1} style={numberStyle}>
               {numeral}
             </Text>
             {dash ? (
-              <Text variant="caption" style={[numberStyle, styles.dash]}>
+              <Text variant="caption" style={numberStyle}>
                 {dash}
               </Text>
             ) : null}
@@ -105,7 +116,7 @@ function splitDash(line: string): { numeral: string; dash: string } {
  * Measures, unseen, the widest of a list's number lines, such as a plugin's
  * "XXIII–" and "XXIV", in the slot's own type, so it holds at any text size.
  * Roman numerals differ in width, so they're measured rather than counted. A
- * hung dash needs its width on both sides of a centered numeral.
+ * range's line holds its dash on both sides of the numeral, one unseen.
  */
 export function NumberWidthProbe({
   lines,
@@ -160,6 +171,9 @@ const styles = StyleSheet.create({
   sizer: {
     opacity: 0,
   },
+  hidden: {
+    opacity: 0,
+  },
   content: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
@@ -173,11 +187,8 @@ const styles = StyleSheet.create({
   lines: {
     alignItems: "center",
   },
-  // Past the numeral's right edge, so only the numeral is centered.
-  dash: {
-    position: "absolute",
-    left: "100%",
-    top: 0,
+  line: {
+    flexDirection: "row",
   },
   // Out of the layout, so it moves nothing, and sized by its own text alone.
   probe: {
