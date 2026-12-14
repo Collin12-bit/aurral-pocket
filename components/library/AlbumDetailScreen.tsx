@@ -32,6 +32,7 @@ import { CoverArtImage } from "./CoverArtImage";
 import { DiscHeading } from "./DiscHeading";
 import type { LibraryRequest } from "./AddToLibraryButton";
 import { EditionClipRow } from "./EditionClipRow";
+import { NumberWidthProbe } from "./TrackIndexSlot";
 import { TrackActionsSheet, useTrackActions } from "./TrackActionsSheet";
 import { TrackRow } from "./TrackRow";
 import { useHasPermission } from "@/hooks/auth/use-has-permission";
@@ -526,8 +527,9 @@ export function AlbumDetailScreen() {
     [albumRows, albumHeadings, albumGroups.groups],
   );
   // A group can number its tracks with text, such as "II" or "XIII–XV". A
-  // range wraps after its dash, and the slot is as wide as the widest line.
-  // Digits alone keep sizing by the highest number.
+  // range wraps after its dash, and the slot is as wide as the widest line,
+  // measured by the probe below the list. Digits alone keep sizing by the
+  // highest number.
   const textNumbers = useMemo(() => {
     const numbers = shownRows.flatMap(({ override }) =>
       override.number === undefined ? [] : [override.number],
@@ -537,6 +539,8 @@ export function AlbumDetailScreen() {
       ...new Set([...numbers, String(highestTrackNumber)].flatMap(numberLines)),
     ];
   }, [shownRows, highestTrackNumber]);
+  const [measuredNumberWidth, setMeasuredNumberWidth] = useState<number>();
+  const numberWidth = textNumbers ? measuredNumberWidth : undefined;
 
   // Play follows the list as shown, so nothing plays until the edition's list
   // is in.
@@ -605,7 +609,7 @@ export function AlbumDetailScreen() {
         display={{
           title: override.title,
           number: override.number,
-          textNumbers,
+          numberWidth,
         }}
         // A track with no credit of its own is the album artist's.
         artist={override.artist ?? (track.artistName || artistName)}
@@ -924,26 +928,34 @@ export function AlbumDetailScreen() {
               {preview.extras.map((track) => renderTrack(track))}
             </>
           ) : (
-            shownRows.map(({ row, section, override }, index) => (
-              <Fragment key={row.key}>
-                <AlbumSectionHeading section={section} first={index === 0} />
-                {row.track ? (
-                  renderTrack(row.track, undefined, undefined, override)
-                ) : (
-                  <EditionClipRow
-                    track={
-                      clipTrackByRecording.get(row.missing.id) ?? row.missing
-                    }
-                    highestNumber={highestTrackNumber}
-                    textNumbers={textNumbers}
-                    album={requestAlbum}
-                    artwork={artworkUrl}
-                    onOpenActions={openClipActions}
-                    onQueue={queueClip}
-                  />
-                )}
-              </Fragment>
-            ))
+            <>
+              {textNumbers ? (
+                <NumberWidthProbe
+                  lines={textNumbers}
+                  onWidth={setMeasuredNumberWidth}
+                />
+              ) : null}
+              {shownRows.map(({ row, section, override }, index) => (
+                <Fragment key={row.key}>
+                  <AlbumSectionHeading section={section} first={index === 0} />
+                  {row.track ? (
+                    renderTrack(row.track, undefined, undefined, override)
+                  ) : (
+                    <EditionClipRow
+                      track={
+                        clipTrackByRecording.get(row.missing.id) ?? row.missing
+                      }
+                      highestNumber={highestTrackNumber}
+                      numberWidth={numberWidth}
+                      album={requestAlbum}
+                      artwork={artworkUrl}
+                      onOpenActions={openClipActions}
+                      onQueue={queueClip}
+                    />
+                  )}
+                </Fragment>
+              ))}
+            </>
           )}
         </View>
       </Animated.ScrollView>

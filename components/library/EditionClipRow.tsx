@@ -29,7 +29,7 @@ import type { Track } from "@/lib/types/library";
 export const EditionClipRow = React.memo(function EditionClipRow({
   track,
   highestNumber,
-  textNumbers,
+  numberWidth,
   album,
   libraryTrack = null,
   artwork,
@@ -39,8 +39,8 @@ export const EditionClipRow = React.memo(function EditionClipRow({
   track: EditionTrack;
   /** The list's highest number, which sets how wide the number's slot is. */
   highestNumber: number;
-  /** Each line of the list's numbers, when not all of them are digits. */
-  textNumbers?: string[];
+  /** The slot's measured width, when not all the list's numbers are digits. */
+  numberWidth?: number;
   album: RequestAlbum;
   /** The Library's copy, when it lists the track without a file. */
   libraryTrack?: Track | null;
@@ -92,7 +92,7 @@ export const EditionClipRow = React.memo(function EditionClipRow({
           <TrackIndexSlot
             number={track.trackNumber}
             highestNumber={highestNumber}
-            textNumbers={textNumbers}
+            numberWidth={numberWidth}
             isCurrent={isPlaying || isLoading}
             isPlaying={isPlaying}
           />

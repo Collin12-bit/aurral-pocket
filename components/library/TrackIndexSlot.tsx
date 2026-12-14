@@ -11,7 +11,7 @@ import { useColors } from "@/hooks/use-colors";
 export function TrackIndexSlot({
   number,
   highestNumber,
-  textNumbers,
+  numberWidth,
   isCurrent,
   isPlaying,
 }: {
@@ -26,14 +26,31 @@ export function TrackIndexSlot({
    */
   highestNumber: number;
   /**
-   * Each line of the list's numbers, for a list whose numbers aren't all
-   * digits. The widest sets the slot's width in place of `highestNumber`.
+   * The width of the list's widest number line, from `NumberWidthProbe`, for
+   * a list whose numbers aren't all digits. It sets the slot's width in place
+   * of `highestNumber`.
    */
-  textNumbers?: string[];
+  numberWidth?: number;
   isCurrent: boolean;
   isPlaying: boolean;
 }) {
   const colors = useColors();
+  const label = isCurrent ? (
+    <PlayingBars animating={isPlaying} color={colors.brand} />
+  ) : (
+    <Text
+      variant="caption"
+      numberOfLines={typeof number === "string" ? 2 : 1}
+      style={[styles.number, { color: colors.subtle }]}
+    >
+      {number}
+    </Text>
+  );
+
+  if (numberWidth !== undefined) {
+    return <View style={[styles.slot, { width: numberWidth }]}>{label}</View>;
+  }
+
   const digits = String(
     typeof number === "number"
       ? Math.max(number, highestNumber)
@@ -43,42 +60,46 @@ export function TrackIndexSlot({
     <View style={styles.slot}>
       {/* Unseen, it gives the slot its width. Tabular digits are all one
           width, so zeros as many as the highest number's digits are as wide
-          as any number in the list, at any text size. Text numbers differ in
-          width, so every line is measured, in a box of no height. */}
-      {textNumbers ? (
-        <View style={styles.textSizer}>
-          <Text
-            variant="caption"
-            style={[styles.number, styles.sizer]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            {textNumbers.join("\n")}
-          </Text>
-        </View>
-      ) : (
-        <Text
-          variant="caption"
-          style={[styles.number, styles.sizer]}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {"0".repeat(digits)}
-        </Text>
-      )}
-      <View style={styles.content}>
-        {isCurrent ? (
-          <PlayingBars animating={isPlaying} color={colors.brand} />
-        ) : (
-          <Text
-            variant="caption"
-            numberOfLines={typeof number === "string" ? 2 : 1}
-            style={[styles.number, { color: colors.subtle }]}
-          >
-            {number}
-          </Text>
-        )}
-      </View>
+          as any number in the list, at any text size. */}
+      <Text
+        variant="caption"
+        style={[styles.number, styles.sizer]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {"0".repeat(digits)}
+      </Text>
+      <View style={styles.content}>{label}</View>
+    </View>
+  );
+}
+
+/**
+ * Measures, unseen, the widest of a list's number lines, such as a plugin's
+ * "XXIII–" and "XXIV", in the slot's own type, so it holds at any text size.
+ * Roman numerals differ in width, so they're measured rather than counted.
+ */
+export function NumberWidthProbe({
+  lines,
+  onWidth,
+}: {
+  lines: readonly string[];
+  onWidth: (width: number) => void;
+}) {
+  return (
+    <View
+      style={styles.probe}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Text
+        variant="caption"
+        style={styles.number}
+        onLayout={(event) => onWidth(Math.ceil(event.nativeEvent.layout.width))}
+      >
+        {lines.join("\n")}
+      </Text>
     </View>
   );
 }
@@ -93,10 +114,6 @@ const styles = StyleSheet.create({
   sizer: {
     opacity: 0,
   },
-  textSizer: {
-    height: 0,
-    overflow: "hidden",
-  },
   content: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
@@ -106,5 +123,10 @@ const styles = StyleSheet.create({
     ...Fonts.medium,
     fontVariant: ["tabular-nums"],
     textAlign: "center",
+  },
+  // Out of the layout, so it moves nothing, and sized by its own text alone.
+  probe: {
+    position: "absolute",
+    opacity: 0,
   },
 });
