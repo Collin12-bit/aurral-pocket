@@ -22,9 +22,11 @@ import {
   PlayerColors,
 } from "@/components/player/player-colors";
 import { CircleButton } from "@/components/ui/CircleButton";
+import { PillRow } from "@/components/ui/PillRow";
 import { PLAY_ROW_HEIGHT, PlayRow } from "@/components/ui/PlayRow";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Text } from "@/components/ui/Text";
+import { AlbumSectionHeading } from "./AlbumGroupHeading";
 import { AlbumStatusBadge } from "./AlbumStatusBadge";
 import { CoverArtImage } from "./CoverArtImage";
 import { DiscHeading } from "./DiscHeading";
@@ -62,10 +64,16 @@ import {
 import { useBackSwipeStrip } from "@/hooks/use-back-swipe-strip";
 import { useDetailScroll } from "@/hooks/use-detail-scroll";
 import { useCoverTint } from "@/hooks/player/use-cover-color";
+import { useAlbumGroups } from "@/hooks/plugins/use-album-groups";
 import { usePluginActions } from "@/hooks/plugins/use-plugin-actions";
 import { useStartRadio } from "@/hooks/player/use-start-radio";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { discHeadings, discOf, discTitles } from "@/lib/album-discs";
+import {
+  groupAlbumRows,
+  type AlbumRowOverride,
+  type GroupedAlbumRow,
+} from "@/lib/album-groups";
 import { formatAlbumTrackCount } from "@/lib/album-status";
 import { notifyError } from "@/lib/feedback";
 import { formatBytes, saveStatusLine } from "@/lib/offline/format";
@@ -491,6 +499,43 @@ export function AlbumDetailScreen() {
     );
   }, [albumRows, libraryEditionTracks]);
 
+  // A plugin can group the Library's list under headings, as on the web.
+  const albumTrackIds = useMemo(
+    () => albumRows.flatMap((row) => (row.track ? [row.track.id] : [])),
+    [albumRows],
+  );
+  const albumGroups = useAlbumGroups(album?.id, albumTrackIds, {
+    previewing: !!previewRelease,
+  });
+  const shownRows = useMemo<GroupedAlbumRow<AlbumRow>[]>(
+    () =>
+      albumGroups.groups.length > 0
+        ? groupAlbumRows(
+            albumRows,
+            albumHeadings,
+            albumGroups.groups,
+            (row) => row.track?.id ?? null,
+            (row) => row.track?.durationMs ?? 0,
+          )
+        : albumRows.map((row, index) => ({
+            row,
+            section: { kind: "disc", title: albumHeadings[index] },
+            override: {},
+          })),
+    [albumRows, albumHeadings, albumGroups.groups],
+  );
+  // A group can number its tracks with text, such as "II", which the slot
+  // is then as wide as. Digits alone keep sizing by the highest number.
+  const widestNumber = useMemo(() => {
+    const numbers = shownRows.flatMap(({ override }) =>
+      override.number === undefined ? [] : [override.number],
+    );
+    if (numbers.every((number) => /^\d*$/.test(number))) return undefined;
+    return [...numbers, String(highestTrackNumber)].reduce((widest, number) =>
+      number.length > widest.length ? number : widest,
+    );
+  }, [shownRows, highestTrackNumber]);
+
   // Play follows the list as shown, so nothing plays until the edition's list
   // is in.
   const listTracks = useMemo<Track[]>(() => {
@@ -535,12 +580,14 @@ export function AlbumDetailScreen() {
 
   /**
    * A Library track's row. `number` and `popular` come from a previewed
-   * edition, which flags its own popular tracks.
+   * edition, which flags its own popular tracks, and `override` from a
+   * plugin's album groups, which change only how the list shows the track.
    */
   const renderTrack = (
     track: Track,
     number?: number,
     popular = !!track.mbid && popularRecordings.has(track.mbid),
+    override: AlbumRowOverride = {},
   ) => {
     // A track the Library lists without a file can be asked for again.
     const libraryRequest = track.hasFile
@@ -553,8 +600,13 @@ export function AlbumDetailScreen() {
         key={track.id}
         track={number === undefined ? track : { ...track, trackNumber: number }}
         highestNumber={highestTrackNumber}
+        display={{
+          title: override.title,
+          number: override.number,
+          widestNumber,
+        }}
         // A track with no credit of its own is the album artist's.
-        artist={track.artistName || artistName}
+        artist={override.artist ?? (track.artistName || artistName)}
         popular={popular}
         unavailable={!canPlayNow(track.id)}
         // A saved album's toolbar already says its tracks are on the phone.
@@ -806,6 +858,20 @@ export function AlbumDetailScreen() {
             )}
           </PlayRow>
 
+          {albumGroups.tabs && listsTracks && !preview ? (
+            <View style={styles.groupTabs}>
+              <PillRow
+                items={[
+                  { id: "groups", label: albumGroups.tabs.tab },
+                  { id: "tracks", label: "By track" },
+                ]}
+                selected={albumGroups.tabs.view}
+                onSelect={albumGroups.tabs.choose}
+                size="small"
+              />
+            </View>
+          ) : null}
+
           {!listsTracks ? (
             <ListStatus
               loading={tracksPending}
@@ -856,17 +922,18 @@ export function AlbumDetailScreen() {
               {preview.extras.map((track) => renderTrack(track))}
             </>
           ) : (
-            albumRows.map((row, index) => (
+            shownRows.map(({ row, section, override }, index) => (
               <Fragment key={row.key}>
-                <DiscHeading title={albumHeadings[index]} first={index === 0} />
+                <AlbumSectionHeading section={section} first={index === 0} />
                 {row.track ? (
-                  renderTrack(row.track)
+                  renderTrack(row.track, undefined, undefined, override)
                 ) : (
                   <EditionClipRow
                     track={
                       clipTrackByRecording.get(row.missing.id) ?? row.missing
                     }
                     highestNumber={highestTrackNumber}
+                    widestNumber={widestNumber}
                     album={requestAlbum}
                     artwork={artworkUrl}
                     onOpenActions={openClipActions}
@@ -915,6 +982,9 @@ const styles = StyleSheet.create({
   },
   editionActionLabel: {
     ...Fonts.semiBold,
+  },
+  groupTabs: {
+    paddingBottom: 8,
   },
   extrasLabel: {
     paddingHorizontal: 16,
